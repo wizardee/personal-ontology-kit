@@ -11,7 +11,7 @@
 4. 에이전트는 다음 대화에서 `AGENTS.md` 와 `views/graph.json` · `views/ontology.json` 을 읽고 CQ(에이전트가 답해야 할 질문)에 답한다.
 5. 두 에이전트가 같은 값을 다르게 바꾸면 `views/conflicts.md` 에 올라가고, 에이전트가 대화 중에 사용자에게 한 번 묻는다. 사람이 끼는 곳은 이것 하나다.
 
-설계 층 · 온톨로지 그래프 · 에이전트 사용 순서는 [docs/sequence.html](docs/sequence.html) 에 가상 예제 데이터로 그려 두었다.
+설계 층 · 온톨로지 그래프 · 에이전트 사용 순서는 [docs/sequence.html](https://wizardee.github.io/personal-ontology-kit/sequence.html) 에 가상 예제 데이터로 그려 두었다.
 
 절차 전체는 [AGENTS.md](AGENTS.md) 에 있다.
 
