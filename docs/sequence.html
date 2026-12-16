@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>개인 온톨로지: 설계와 에이전트 시퀀스</title><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;background:#f6f7f9;color:#1d2430;font-size:14px;line-height:1.55}
+header{padding:18px 28px 0;background:#fff;border-bottom:1px solid #e3e6eb}
+header h1{margin:0 0 4px;font-size:20px}
+header p{margin:0 0 12px;color:#5b6575;font-size:13px}
+nav{display:flex;gap:4px}
+nav button{border:0;background:none;padding:10px 16px;font-size:14px;cursor:pointer;border-bottom:3px solid transparent;color:#5b6575}
+nav button.on{color:#1d2430;border-bottom-color:#3b6fd8;font-weight:600}
+main{padding:20px 28px}
+.tab{display:none}.tab.on{display:block}
+.row{display:flex;gap:18px;align-items:flex-start}
+.card{background:#fff;border:1px solid #e3e6eb;border-radius:8px;padding:16px}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:14px;margin:14px 0 6px}
+pre{background:#f1f3f6;border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.45;overflow:auto;margin:6px 0;white-space:pre}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px}
+.muted{color:#6b7484}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;margin-right:4px;border:1px solid}
+.p-agent{background:#eaf1ff;border-color:#9db8ef;color:#2b55a8}
+.p-ci{background:#eef8ef;border-color:#99cf9f;color:#2c7a36}
+.p-user{background:#fff4e5;border-color:#f0c27a;color:#9a5b00}
+/* layers */
+.layers{display:flex;flex-direction:column-reverse;gap:6px;width:330px;flex:none}
+.layer{padding:12px 14px;border-radius:6px;cursor:pointer;border:2px solid transparent;color:#fff}
+.layer b{display:block;font-size:14px}.layer span{font-size:12px;opacity:.9}
+.layer.on{border-color:#1d2430}
+.ldetail{flex:1;min-width:0}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid #e8ebef;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f6f7f9;font-weight:600}
+.tree{font-family:"SF Mono",Menlo,monospace;font-size:12px;line-height:1.9}
+.tree div{white-space:pre}
+/* graph */
+#gsvg{background:#fff;border:1px solid #e3e6eb;border-radius:8px;width:100%;height:auto}
+.gside{width:360px;flex:none}
+.cqbtn{display:block;width:100%;text-align:left;border:1px solid #dfe3e9;background:#fff;border-radius:6px;padding:7px 10px;margin:0 0 6px;cursor:pointer;font-size:13px}
+.cqbtn.on{background:#eaf1ff;border-color:#3b6fd8}
+.node circle,.node rect{cursor:pointer}
+.node text{font-size:11.5px;pointer-events:none}
+.edge{stroke:#b5bcc8;stroke-width:1.3;fill:none}
+.edge.derived{stroke-dasharray:5 4;stroke:#d08a2e}
+.edge.tax{stroke-dasharray:2 3;stroke:#8a93a3}
+.dim{opacity:.13}
+.hl{stroke:#3b6fd8 !important;stroke-width:2.6 !important;opacity:1}
+.hl.derived{stroke:#d08a2e !important}
+.elabel{font-size:11px;fill:#2b55a8;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.legend span{margin-right:14px;font-size:12px}
+/* sequence */
+.scbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.scbar button{border:1px solid #dfe3e9;background:#fff;border-radius:6px;padding:7px 12px;cursor:pointer;font-size:13px}
+.scbar button.on{background:#1d2430;color:#fff;border-color:#1d2430}
+.ctrl{display:flex;gap:6px;align-items:center;margin:0 0 10px}
+.ctrl button{border:1px solid #c9cfd8;background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer}
+.ctrl button:disabled{opacity:.4;cursor:default}
+#seqwrap{background:#fff;border:1px solid #e3e6eb;border-radius:8px;overflow:auto;max-height:720px}
+.sside{width:430px;flex:none}
+.sstep{font-size:12px;color:#6b7484}
+.msg text{font-size:12px}
+.msg.past{opacity:.45}
+.msg.cur text{font-weight:600}
+.files div{font-family:"SF Mono",Menlo,monospace;font-size:11.5px;padding:2px 0}
+.files .new{color:#2c7a36}.files .ci{color:#6b7484}
+.files .bad{color:#b3261e}
+</style></head><body>
+<header>
+<h1>개인 온톨로지: 설계와 에이전트 사용 순서</h1>
+<p>개인비서 에이전트 여러 개(이 화면에서는 alpha · beta · gamma)가 GitHub 프라이빗 데이터 레포 하나를 클론 없이 GitHub API 로 읽고 쓴다. MCP 도구로 쓰는 에이전트도 있고 REST API 로 쓰는 에이전트도 있다. 사람 확인은 없다. 이 화면의 사람 · 모임 · 사실은 examples/sample 의 가상 데이터다.</p>
+<nav>
+<button data-tab="t1" class="on">1. 설계 층과 레포</button>
+<button data-tab="t2">2. 온톨로지 그래프와 CQ</button>
+<button data-tab="t3">3. 에이전트 시퀀스</button>
+</nav>
+</header>
+<main>
+<section id="t1" class="tab on">
+<div class="row">
+<div class="layers" id="layers"></div>
+<div class="card ldetail" id="ldetail"></div>
+</div>
+<div class="row" style="margin-top:18px">
+<div class="card" style="flex:1">
+<h2>레포 구조와 쓰는 쪽</h2>
+<div class="tree" id="tree"></div>
+</div>
+<div class="card" style="flex:1.3">
+<h2>충돌 처리</h2>
+<table>
+<tr><th>상황</th><th>처리</th><th>사람</th></tr>
+<tr><td>서로 다른 사실 파일을 동시에 만듦</td><td>경로가 달라서 둘 다 들어간다. 동시 호출 오류가 나면 몇 초 뒤 다시 보낸다</td><td>없음</td></tr>
+<tr><td>같은 어휘 id 파일을 동시에 만듦</td><td>늦은 쪽 PUT 이 「파일 있음」으로 거절된다. 기존 파일을 읽고 aliases 만 더해 sha 와 함께 다시 PUT</td><td>없음</td></tr>
+<tr><td>같은 어휘 파일을 동시에 고침</td><td>늦은 쪽 sha 가 맞지 않아 거절된다. 다시 읽고 다시 고친다</td><td>없음</td></tr>
+<tr><td>one 관계에 같은 값을 대체한 assert 둘 (빌드 1분 안팎 사이에 두 에이전트가 씀)</td><td>늦은 at 을 쓰고 conflicts.md 에 올림</td><td>대화 중 한 번</td></tr>
+<tr><td>many 관계 같은 트리플에 다른 에이전트가 24시간 안에 assert · retract</td><td>늦은 at 을 쓰고 conflicts.md 에 올림</td><td>대화 중 한 번</td></tr>
+<tr><td>같은 트리플 assert 를 두 에이전트가 씀</td><td>하나로 본다</td><td>없음</td></tr>
+<tr><td>정의되지 않은 관계 · 겹치는 별칭</td><td>검사 실패, rejected.md. 쓴 에이전트가 다음에 views 를 읽을 때 보고 새 사실로 고친다. 7일이 지나면 다른 에이전트도 고친다</td><td>없음</td></tr>
+<tr><td>같은 거절 항목을 두 에이전트가 서로 다른 트리플로 고침</td><td>늦은 at 을 쓰고 conflicts.md 에 올림</td><td>대화 중 한 번</td></tr>
+<tr><td>글자는 다르고 뜻만 같은 용어</td><td>검사기가 못 잡는다. 알아챈 에이전트가 replaced_by 로 합친다</td><td>없음</td></tr>
+</table>
+<h3>원칙</h3>
+<ol style="margin:4px 0 0 18px;padding:0">
+<li>어휘는 ontology/ 에 정의된 것만 쓴다. 검사기가 거절한다.</li>
+<li>관계는 CQ 에 쓰이는 것만 등록한다.</li>
+<li>사실은 트리플 하나가 파일 하나. 한 번 쓴 파일은 고치거나 지우지 않는다.</li>
+<li>추론한 사실은 파일로 쓰지 않는다. 빌드가 규칙으로 만든다.</li>
+<li>views/ 는 GitHub Action 빌드만 쓴다.</li>
+<li>사람은 conflicts.md 항목에만, 대화 중에 답한다.</li>
+</ol>
+</div>
+</div>
+</section>
+
+<section id="t2" class="tab">
+<div class="row">
+<div style="flex:1;min-width:0">
+<div class="legend" style="margin-bottom:8px">
+<span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#3b6fd8"/></svg> 사람</span>
+<span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#7a4fd0"/></svg> 모임</span>
+<span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#2f8f83"/></svg> 그 밖의 개체</span>
+<span><svg width="14" height="14"><rect x="1" y="3" width="12" height="8" rx="2" fill="#e9b949"/></svg> 분류 용어</span>
+<span><svg width="30" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="#b5bcc8" stroke-width="2"/></svg> 사실</span>
+<span><svg width="30" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="#d08a2e" stroke-width="2" stroke-dasharray="5 4"/></svg> 추론</span>
+<span><svg width="30" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="#8a93a3" stroke-width="2" stroke-dasharray="2 3"/></svg> 상위 분류(broader)</span>
+<label style="font-size:12px"><input type="checkbox" id="showDerived" checked> 추론 보기</label>
+</div>
+<svg id="gsvg" viewBox="0 0 1200 820"></svg>
+</div>
+<div class="gside">
+<div class="card" style="margin-bottom:12px">
+<h2>CQ 를 누르면 답에 쓰는 트리플이 켜진다</h2>
+<div id="cqlist"></div>
+</div>
+<div class="card" id="gpanel"><span class="muted">노드를 누르면 그 개체의 트리플과 값이 나온다.</span></div>
+</div>
+</div>
+</section>
+
+<section id="t3" class="tab">
+<div class="scbar" id="scbar"></div>
+<div class="row">
+<div style="flex:1;min-width:0">
+<div class="ctrl">
+<button id="bReset">처음</button><button id="bPrev">이전</button><button id="bNext">다음</button><button id="bPlay">자동 재생</button>
+<span class="sstep" id="sstep"></span>
+<span class="muted" style="font-size:12px;margin-left:8px">키보드 ← → 로도 움직인다</span>
+</div>
+<div id="seqwrap"><svg id="ssvg"></svg></div>
+</div>
+<div class="sside">
+<div class="card" style="margin-bottom:12px" id="sdesc"></div>
+<div class="card" id="sdetail"></div>
+<div class="card files" style="margin-top:12px" id="sfiles"></div>
+</div>
+</div>
+</section>
+</main>
+<script>
+var LAYERS = [
+ {id:'vocab', name:'어휘', sub:'용어마다 id · 이름 · 별칭 · 정의', color:'#5b6b82', who:'agent',
+  text:'같은 대상을 모든 에이전트가 같은 id 로 부르게 한다. 지우 = person/jiwoo, 해물 = 해산물 = food/seafood. 에이전트는 사실을 쓰기 전에 views/graph.json · ontology.json 에서 이름과 별칭으로 찾고, 없으면 새로 만든다. 이름이나 별칭이 다른 어휘와 겹치면 검사기가 거절한다.',
+  code:'# 개체 이름은 사실로 쓴다\ns: person/jiwoo   p: label   o: 지우\n\n# 분류 용어 파일에는 label · aliases 가 있다\nid: food/seafood\nlabel: 해산물\naliases: [해물]'},
+ {id:'tax', name:'분류체계 (택소노미)', sub:'클래스 상하위 · 분류 용어 broader', color:'#4a6fa5', who:'agent',
+  text:'클래스는 「무엇이 있는가」(사람, 모임, 장소)를 나누고, 분류 용어는 「무엇에 대해 말하는가」(음식, 활동)를 나눈다. 상하위는 CQ 가 묶어서 물어야 할 때만 둔다. 예제에서는 해산물 → 굴 하나다.',
+  code:'# core/classes/Group.yaml\nid: Group\nlabel: 모임\nparent: Agent\n\n# ontology/concepts/food/oyster.yaml\nid: food/oyster\nscheme: food\nlabel: 굴\nbroader: [food/seafood]'},
+ {id:'prop', name:'관계', sub:'domain → range · 개수 · 쓰는 CQ', color:'#3b7d9c', who:'agent',
+  text:'관계마다 어떤 클래스에서 어떤 클래스(또는 분류 용어)로 이어지는지, 값이 하나(one)인지 여럿(many)인지, 어느 CQ 에 쓰이는지 적는다. used_by 가 비면 검사기가 거절한다. 사실 파일의 p 자리에는 여기 있는 관계만 쓸 수 있다.',
+  code:'# ontology/properties/cannot_eat.yaml\nid: cannot_eat\nlabel: 못 먹는 음식\ndomain: [Agent]\nrange: [concept:food]\ncardinality: many\ntemporal: true\nused_by: [meal-with-spouse, group-venue]'},
+ {id:'rule', name:'규칙', sub:'사실을 조합해 새 트리플을 끌어냄', color:'#2f8f83', who:'agent',
+  text:'빌드가 규칙을 돌려 추론한 트리플을 views/graph.json 에 derived_by 와 함께 넣는다. 추론한 사실은 파일로 쓰지 않는다. 클래스 상속, broader 전이, 대칭 관계, 역관계는 규칙 파일 없이 빌드가 기본으로 한다.',
+  code:'# ontology/rules/group-diet.yaml\nid: group-diet\nlabel: 모임 멤버가 못 먹는 음식은 모임도 못 먹는 것으로 본다\nif:\n  - [?m, member_of, ?g]\n  - [?m, cannot_eat, ?f]\nthen: [?g, cannot_eat, ?f]'},
+ {id:'fact', name:'사실 (인스턴스)', sub:'트리플 하나 = 파일 하나, 고치지 않음', color:'#5d9c59', who:'agent',
+  text:'에이전트가 새 파일로만 쓴다. 사용자가 말한 것(user, quote 필수)과 도구로 확인한 것(observed, evidence 필수)만 쓴다. 값을 바꿀 때 one 관계는 replaces 에 지금 값의 fact id 를 넣고, many 관계는 op: retract 를 쓴다.',
+  code:'# facts/2026/01/f-20260120T091005-alpha-c41d.yaml\nid: f-20260120T091005-alpha-c41d\nop: retract\ns: person/dohyun\np: cannot_eat\no: food/oyster\nsource: user\nquote: "도현이가 이제 굴은 먹어"\nagent: alpha\nat: 2026-01-20T09:10:05+09:00\nreplaces: []'},
+ {id:'views', name:'views (빌드 산출물)', sub:'GitHub Action 만 씀, 에이전트는 읽기', color:'#8a8f3a', who:'ci',
+  text:'에이전트가 API 로 파일을 만들 때마다 커밋과 push 이벤트가 하나씩 생기고, Action 이 검사한 뒤 views/ 를 다시 만든다. 에이전트는 이 중 graph.json(지금 참인 트리플 전체), ontology.json(ontology/ 전체를 묶은 것), conflicts.md, rejected.md 네 파일을 API 로 읽는다. 그 밖에 entities/(개체별 현재 상태), index.md, changes.md(최근 30일)도 만든다.',
+  code:'# views/graph.json 일부\n{"s":"person/dohyun","p":"cannot_eat","o":"food/oyster",\n "fact":"f-20260111T200004-beta-0b05"}\n{"s":"group/book-club","p":"cannot_eat","o":"food/oyster",\n "derived_by":"group-diet"}'},
+ {id:'cq', name:'CQ (답해야 할 질문)', sub:'아래 층에 무엇을 등록할지 정함', color:'#b0603a', who:'agent',
+  text:'CQ 는 사용자에게 묻는 질문이 아니고, 에이전트가 사실을 찾아 스스로 답하는 질문이다. 관계와 분류 용어는 CQ 에 쓰일 때만 등록한다. 처음 CQ 는 데이터 레포를 만들 때 정하고(예제는 3개), 이후에는 기존 CQ 로 답할 수 없는 요청을 받은 에이전트가 직접 더한다.',
+  code:'# ontology/questions/meal-with-spouse.yaml\nid: meal-with-spouse\nquestion: 배우자와 함께 먹는 식사에서 빼야 할 메뉴는?\nuses: [spouse_of, cannot_eat]\nrules: [food-broader]\nadded_by: initial'}
+];
+
+var TREE = [
+ ['<데이터 레포>/',''],
+ ['  AGENTS.md                       에이전트 읽기 · 쓰기 절차','user'],
+ ['  ontology/',''],
+ ['    classes/<Class>.yaml','agent'],
+ ['    concepts/<scheme>/<slug>.yaml','agent'],
+ ['    properties/<id>.yaml','agent'],
+ ['    questions/<id>.yaml','agent'],
+ ['    rules/<id>.yaml','agent'],
+ ['  facts/<YYYY>/<MM>/<fact id>.yaml  새 파일만','agent'],
+ ['  views/',''],
+ ['    graph.json · ontology.json        에이전트가 API 로 읽음','ci'],
+ ['    entities/ · index.md','ci'],
+ ['    changes.md · conflicts.md · rejected.md','ci'],
+ ['    validate.py                     엔진 레포에서 복사','ci'],
+ ['  .github/workflows/build.yml     엔진 레포 Action 을 부름','user'],
+ ['personal-ontology-kit/  (엔진 레포, 개인 정보 없음)',''],
+ ['  tools/validate.py · build.py · action.yml · core/','user']
+];
+
+var NODES = [
+ {id:'person/me', label:'김하나 (나)', k:'person', x:600, y:360, lit:[['is_a','Person'],['contact_window','08:00-22:00'],['note','평일 점심은 회사 근처에서 먹는다']]},
+ {id:'person/jiwoo', label:'지우', k:'person', x:600, y:600, lit:[['is_a','Person']]},
+ {id:'person/dohyun', label:'도현', k:'person', x:260, y:140, lit:[['is_a','Person']]},
+ {id:'group/book-club', label:'책모임', k:'group', x:260, y:360, lit:[['is_a','Group']]},
+ {id:'food/seafood', label:'해산물', k:'concept', x:900, y:640, lit:[['scheme','food'],['alias','해물']]},
+ {id:'food/oyster', label:'굴', k:'concept', x:430, y:700, lit:[['scheme','food'],['broader','food/seafood']]},
+ {id:'food/cilantro', label:'고수', k:'concept', x:620, y:150, lit:[['scheme','food']]},
+ {id:'activity/board-game', label:'보드게임', k:'concept', x:80, y:260, lit:[['scheme','activity']]},
+ {id:'activity/hiking', label:'등산', k:'concept', x:80, y:470, lit:[['scheme','activity']]}
+];
+// t: a 사실, d 추론, t 상위 분류
+var EDGES = [
+ ['person/me','spouse_of','person/jiwoo','a'],
+ ['person/jiwoo','spouse_of','person/me','d','대칭 (spouse_of)'],
+ ['person/me','member_of','group/book-club','a'],
+ ['person/dohyun','member_of','group/book-club','a'],
+ ['group/book-club','has_member','person/me','d','역관계 (member_of)'],
+ ['group/book-club','has_member','person/dohyun','d','역관계 (member_of)'],
+ ['person/me','cannot_eat','food/cilantro','a'],
+ ['person/jiwoo','cannot_eat','food/seafood','a'],
+ ['person/jiwoo','cannot_eat','food/oyster','d','food-broader'],
+ ['person/dohyun','cannot_eat','food/oyster','a'],
+ ['group/book-club','cannot_eat','food/oyster','d','group-diet'],
+ ['group/book-club','cannot_eat','food/cilantro','d','group-diet'],
+ ['group/book-club','likes','activity/board-game','a'],
+ ['food/oyster','broader','food/seafood','t']
+];
+function ek(e){return e[0]+' '+e[1]+' '+e[2];}
+var CQS = [
+ {id:'meal-with-spouse', q:'배우자와 함께 먹는 식사에서 빼야 할 메뉴는?',
+  edges:['person/me spouse_of person/jiwoo','person/jiwoo cannot_eat food/seafood','person/jiwoo cannot_eat food/oyster','person/me cannot_eat food/cilantro'],
+  a:'해산물(굴 포함)과 고수. 굴 줄은 파일에 없는 트리플인데, food-broader 규칙이 해산물 아래 메뉴로 펼쳐서 만들었다.'},
+ {id:'group-venue', q:'모임 자리를 고를 때 빼야 할 메뉴와 맞는 활동은?',
+  edges:['person/me member_of group/book-club','person/dohyun member_of group/book-club','group/book-club cannot_eat food/oyster','group/book-club cannot_eat food/cilantro','group/book-club likes activity/board-game'],
+  a:'책모임은 굴과 고수를 뺀다. 두 줄 모두 파일에 없는 트리플이고, group-diet 규칙이 멤버(도현, 나)가 못 먹는 음식을 모임으로 올려서 만들었다. 활동은 보드게임.'},
+ {id:'contact-now', q:'지금 내게 먼저 연락해도 되나?', edges:[], nodes:['person/me'],
+  a:'person/me contact_window 08:00-22:00 과 지금 시각을 비교한다.'}
+];
+
+var LANES = [['user','사용자'],['alpha','alpha'],['beta','beta'],['gamma','gamma'],['main','GitHub main'],['ci','Action (검사 · 빌드)']];
+function S(f,t,m,d,c,files){return {f:f,t:t,m:m,d:d||'',c:c||'',files:files||[]};}
+var R='/repos/<owner>/<데이터 레포>/contents/';
+var SC = [
+{id:'read', title:'1. 읽기: CQ 로 답하기',
+ desc:'alpha 가 책모임 뒤 저녁 장소 추천 요청을 받고, API 로 views 파일을 읽어 CQ 와 추론 결과로 답한다. 클론 · pull 없이 필요한 파일만 받고, 레포에는 아무것도 쓰지 않는다.',
+ steps:[
+ S('user','alpha','이번 책모임 끝나고 저녁 어디가 좋을까?','모임 식성과 선호가 필요한 요청이다.'),
+ S('alpha','main','AGENTS.md · views 파일 네 개 읽기','main 의 최신 파일을 받는다 (AGENTS.md 5장 1번). 이 대화에서 쓰기 전까지는 다시 읽지 않는다.','AGENTS.md\nviews/graph.json\nviews/ontology.json\nviews/conflicts.md\nviews/rejected.md'),
+ S('main','alpha','파일 내용',''),
+ S('alpha','alpha','conflicts · rejected 확인','열린 항목이 없고, alpha 가 쓴 거절 파일도 없다.','# views/conflicts.md\n열린 항목 없음\n# views/rejected.md\n열린 항목 없음'),
+ S('alpha','alpha','ontology.json 에서 CQ 찾기','디렉터리를 돌며 CQ 파일을 하나씩 읽지 않고, 빌드가 묶어 둔 ontology.json 의 questions 에서 찾는다 (5장 4번).','"questions": {\n  "group-venue": {\n    "question": "모임 자리를 고를 때 빼야 할 메뉴와 맞는 활동은?",\n    "uses": ["member_of","cannot_eat","likes"],\n    "rules": ["group-diet","food-broader"]\n  }, ...\n}'),
+ S('alpha','alpha','graph.json 에서 트리플 읽기','책모임의 cannot_eat 두 줄은 파일에 없는 사실이다. 빌드가 group-diet 규칙으로 멤버가 못 먹는 음식을 모임으로 올려서 만들었다.','{"s":"group/book-club","p":"cannot_eat","o":"food/oyster",\n "derived_by":"group-diet"}\n{"s":"group/book-club","p":"cannot_eat","o":"food/cilantro",\n "derived_by":"group-diet"}\n{"s":"group/book-club","p":"likes","o":"activity/board-game",\n "fact":"f-20260111T200005-beta-0b06"}'),
+ S('alpha','user','굴 · 고수 없는 곳, 보드게임 할 곳이 가까운 식당 후보','굴과 고수가 들어간 메뉴가 중심인 곳은 빼고, 식사 뒤 보드게임을 할 수 있는 곳 근처로 고른다.'),
+ S('alpha','alpha','쓸 사실 없음','사용자가 새 사실을 말하지 않았다. 추천 결과는 한 번 하고 끝나는 내용이라 쓰지 않는다 (6장 1번).')
+]},
+{id:'merge', title:'2. 동시 쓰기와 자동 병합',
+ desc:'어느 날 오전, beta 와 alpha 가 거의 같은 때 서로 다른 사실을 쓴다. 둘 다 새 경로에 파일을 만들기 때문에 서로 덮어쓰지 않는다. 동시 호출 오류는 다시 보내서 넘기고, 저녁에 gamma 가 바뀐 내용을 읽는다.',
+ steps:[
+ S('user','beta','(09:10) 책모임은 다음 달부터 등산도 같이 해',''),
+ S('beta','main','GET graph.json · ontology.json (쓰기 직전 다시 읽기)','같은 뜻의 어휘가 있는지 쓰기 직전에 다시 읽는다 (6장 2번). ontology.json 에 「등산」 label 의 activity/hiking 이 이미 있어서 새 용어를 만들지 않는다.','GET '+R+'views/ontology.json?ref=main\n→ 200\n"concepts": {"activity/hiking": {"label": "등산", ...}, ...}'),
+ S('beta','beta','사실 내용: likes 등산','likes 는 many 관계라 replaces 가 필요 없다.','id: f-20260120T091000-beta-3e7a\nop: assert\ns: group/book-club\np: likes\no: activity/hiking\nsource: user\nquote: "책모임은 다음 달부터 등산도 같이 해"\nagent: beta\nat: 2026-01-20T09:10:00+09:00\nreplaces: []'),
+ S('user','alpha','(09:10) 도현이가 이제 굴은 먹어',''),
+ S('alpha','alpha','사실 내용: retract','cannot_eat 은 many 관계라서 값 하나를 뺄 때 op: retract 를 쓴다 (6장 3번).','id: f-20260120T091005-alpha-c41d\nop: retract\ns: person/dohyun\np: cannot_eat\no: food/oyster\nsource: user\nquote: "도현이가 이제 굴은 먹어"\nagent: alpha\nat: 2026-01-20T09:10:05+09:00'),
+ S('beta','main','PUT 새 파일 → 201','sha 없이 새 경로에 만든다. GitHub 이 커밋을 만들어 main 에 올린다.','PUT '+R+'facts/2026/01/f-20260120T091000-beta-3e7a.yaml\n{"message":"fact(beta): group/book-club likes activity/hiking",\n "content":"<base64>","branch":"main",\n "committer":{"name":"beta-bot","email":"<가림>"}}\n→ 201 Created',[['facts/2026/01/f-20260120T091000-beta-3e7a.yaml','new']]),
+ S('alpha','main','파일 만들기 → 동시 호출 오류','같은 순간에 들어온 두 요청이 부딪힌 경우다. GitHub 문서는 이 API 를 병렬로 부르면 오류가 날 수 있다고 안내한다.','MCP 파일 만들기\n  path: facts/2026/01/f-20260120T091005-alpha-c41d.yaml\n  branch: main\n→ 실패 (동시 요청 충돌)'),
+ S('alpha','main','몇 초 뒤 다시 → 성공','AGENTS.md 4장 2번대로 같은 요청을 다시 보낸다. 경로가 beta 파일과 달라서 두 번째에는 그대로 들어간다.','MCP 파일 만들기 (같은 요청)\n→ 성공',[['facts/2026/01/f-20260120T091005-alpha-c41d.yaml','new']]),
+ S('main','ci','push 이벤트 두 번','concurrency 그룹 build 라서 빌드가 한 번에 하나씩 돈다.'),
+ S('ci','ci','validate.py --all 통과','','facts/2026/01/f-20260120T091000-beta-3e7a.yaml ok\n  likes: Agent → activity | food\nfacts/2026/01/f-20260120T091005-alpha-c41d.yaml ok\n  cannot_eat: Agent → food'),
+ S('ci','ci','build.py: views 다시 만들기','도현의 굴 사실이 빠져서, group-diet 가 만들던 「책모임 cannot_eat 굴」 추론도 사라진다.','# views/changes.md\n- 2026-01-20 09:10 person/dohyun cannot_eat food/oyster 뺌\n  (alpha, "도현이가 이제 굴은 먹어")\n- 2026-01-20 09:10 group/book-club likes activity/hiking\n  (beta, "책모임은 다음 달부터 등산도 같이 해")',[['views/changes.md','ci'],['views/entities/person/dohyun.md','ci'],['views/entities/group/book-club.md','ci'],['views/graph.json','ci']]),
+ S('ci','main','ontology-bot 커밋 push','Action 은 체크아웃한 작업 폴더에서 git 으로 올린다. GITHUB_TOKEN 으로 한 push 라 새 빌드를 띄우지 않고, paths-ignore: views/** 도 걸려 있다.'),
+ S('user','gamma','(19:30) 이번 책모임 끝나고 갈 곳',''),
+ S('gamma','main','GET AGENTS.md · views 파일 네 개','graph.json · ontology.json · conflicts.md · rejected.md'),
+ S('gamma','gamma','CQ group-venue 로 답 만들기','graph.json 에서 책모임 cannot_eat 굴이 빠졌고, likes 에 등산이 더해졌다.'),
+ S('gamma','user','고수 뺀 후보, 보드게임 · 등산 둘 다 되는 곳','')
+]},
+{id:'conflict', title:'3. 모순이 생겼을 때',
+ desc:'alpha 와 beta 가 30초 차이로 같은 one 관계(먼저 연락해도 되는 시간)를 다른 값으로 바꾼다. 둘 다 쓰기 직전에 지금 값을 읽었지만 빌드가 끝나기 전이라 같은 값을 대체한다. 빌드가 conflicts.md 에 올리고, 다음에 관련 대화를 하는 에이전트가 사용자에게 한 번 묻는다.',
+ steps:[
+ S('user','alpha','(08:25:00) 아침 연락은 7시부터 해줘',''),
+ S('alpha','main','graph.json 다시 읽기','one 관계를 바꾸기 직전에 지금 값의 fact id 를 읽는다 (6장 2번 · 3번). 지금 값 08:00-22:00.','{"s":"person/me","p":"contact_window","o":"08:00-22:00",\n "fact":"f-20260112T080000-gamma-0c01"}'),
+ S('alpha','alpha','contact_window 07:00-22:00','','id: f-20260125T082500-alpha-1b9e\nop: assert\ns: person/me\np: contact_window\no: "07:00-22:00"\nsource: user\nquote: "아침 연락은 7시부터 해줘"\nagent: alpha\nreplaces: [f-20260112T080000-gamma-0c01]'),
+ S('alpha','main','파일 만들기 → 성공','','',[['facts/2026/01/f-20260125T082500-alpha-1b9e.yaml','new']]),
+ S('user','beta','(08:25:30) 밤 11시까지는 연락해도 돼',''),
+ S('beta','main','GET graph.json','alpha 파일의 빌드가 아직 끝나지 않아(1분 안팎) views 에는 08:00-22:00 이 그대로 있다.','{"s":"person/me","p":"contact_window","o":"08:00-22:00",\n "fact":"f-20260112T080000-gamma-0c01"}'),
+ S('beta','beta','contact_window 08:00-23:00','beta 도 같은 fact 를 대체한다.','id: f-20260125T082530-beta-4d07\nop: assert\ns: person/me\np: contact_window\no: "08:00-23:00"\nsource: user\nquote: "밤 11시까지는 연락해도 돼"\nagent: beta\nreplaces: [f-20260112T080000-gamma-0c01]'),
+ S('beta','main','PUT 새 파일 → 201','경로가 달라서 GitHub 은 둘 다 받는다. 모순은 빌드가 찾는다.','',[['facts/2026/01/f-20260125T082530-beta-4d07.yaml','new']]),
+ S('main','ci','push 이벤트',''),
+ S('ci','ci','one 관계에 지금 값 후보 둘','at 이 늦은 beta 값을 일단 지금 값으로 쓰고 conflicts.md 에 올린다.','# views/conflicts.md\n## person/me contact_window\n- 열림 2026-01-25 08:26\n- f-20260125T082500-alpha-1b9e: 07:00-22:00\n  ("아침 연락은 7시부터 해줘", alpha)\n- f-20260125T082530-beta-4d07: 08:00-23:00\n  ("밤 11시까지는 연락해도 돼", beta)\n- 둘 다 f-20260112T080000-gamma-0c01 을 대체함\n- 지금 값으로 쓰는 것: 08:00-23:00 (at 이 늦음)',[['views/conflicts.md','ci']]),
+ S('ci','main','ontology-bot 커밋 push',''),
+ S('user','gamma','(19:00) 내일 아침 우산 챙기라고 알려줘',''),
+ S('gamma','main','GET AGENTS.md · views 파일 네 개',''),
+ S('gamma','gamma','conflicts.md: 관련 항목 있음','알림 시각을 정하는 데 contact_window 가 필요하고, 지금이 연락 가능 시간 안이라 묻는다 (5장 2번).'),
+ S('gamma','user','07:00-22:00 · 08:00-23:00 중 어느 쪽?','먼저 연락하는 시간이 두 가지로 들어와 있어. 아침 7시부터 밤 11시까지로 보면 돼?'),
+ S('user','gamma','응 그렇게 해',''),
+ S('gamma','gamma','새 사실: 07:00-23:00','replaces 에 충돌한 fact id 둘을 넣는다 (9장).','id: f-20260125T190200-gamma-5a10\nop: assert\ns: person/me\np: contact_window\no: "07:00-23:00"\nsource: user\nquote: "응 그렇게 해" (질문: 아침 7시부터 밤 11시까지로 보면 돼?)\nagent: gamma\nreplaces: [f-20260125T082500-alpha-1b9e,\n           f-20260125T082530-beta-4d07]'),
+ S('gamma','main','PUT 새 파일 → 201','','',[['facts/2026/01/f-20260125T190200-gamma-5a10.yaml','new']]),
+ S('main','ci','push 이벤트',''),
+ S('ci','ci','conflicts.md 항목 닫기','두 사실이 모두 대체된 것을 보고 닫는다.','# views/conflicts.md\n열린 항목 없음\n\n## 닫힌 항목\n- person/me contact_window → 07:00-23:00\n  (2026-01-25 19:02, gamma, "응 그렇게 해")',[['views/conflicts.md','ci'],['views/entities/person/me.md','ci']]),
+ S('gamma','user','내일 07:00 에 알림','')
+]},
+{id:'vocab', title:'4. 어휘 더하기',
+ desc:'gamma 가 기존 CQ 로 답할 수 없는 사실을 듣고, CQ · 관계 · 개체를 직접 만든다. API 는 파일 하나가 커밋 하나라서 정해진 순서로 하나씩 만든다. 다음 주에 beta 가 그 어휘를 그대로 쓴다. 사람 확인은 없다.',
+ steps:[
+ S('user','gamma','책모임은 보통 호수공원 근처에서 모여','다음 모임 장소도 찾아 달라는 요청과 같이 왔다.'),
+ S('gamma','main','GET AGENTS.md · views 파일 네 개',''),
+ S('gamma','gamma','CQ · 관계 · 개체 찾기: 없음','','ontology.json questions  → 모이는 곳을 묻는 CQ 없음\nontology.json properties → 자주 모이는 곳 관계 없음\ngraph.json names → 「호수공원」 없음'),
+ S('gamma','gamma','새 CQ · 관계 · 사실 내용 만들기','개체를 만드는 것도 사실(label)로 쓴다. 클래스는 id 앞부분 place/ 로 정해진다.','# ontology/questions/group-area.yaml\nid: group-area\nquestion: 모임은 보통 어디서 모이나?\nuses: [usual_area]\nadded_by: gamma\n\n# ontology/properties/usual_area.yaml\nid: usual_area\nlabel: 자주 모이는 곳\ndomain: [Group]\nrange: [Place]\ncardinality: many\nused_by: [group-area]\nadded_by: gamma\n\n# 사실 2개\nplace/lake-park label 호수공원\ngroup/book-club usual_area place/lake-park\n  quote: "책모임은 보통 호수공원 근처에서 모여"'),
+ S('gamma','main','GET views/validate.py','gamma 는 Python 을 돌릴 수 있어서 검사기를 받아 먼저 검사한다 (6장 4번).'),
+ S('gamma','gamma','validate.py 로컬 실행','','$ python3 validate.py --ontology ontology.json \\\n    group-area.yaml usual_area.yaml f-*.yaml\ngroup-area.yaml ok\nusual_area.yaml ok (used_by: group-area 있음)\nlabel 「호수공원」 다른 어휘 · 개체와 겹침 없음\n사실 2개 ok'),
+ S('gamma','main','PUT ① CQ 파일','순서: CQ → 관계 → 사실 (7장 3번). 이 시점에 빌드가 돌아도 CQ 하나만 있는 상태라 검사를 통과한다.','→ 201',[['ontology/questions/group-area.yaml','new']]),
+ S('gamma','main','PUT ② 관계 파일','used_by 가 가리키는 group-area 가 이미 있다.','→ 201',[['ontology/properties/usual_area.yaml','new']]),
+ S('gamma','main','PUT ③④ 사실 파일 2개','사실이 쓰는 관계 usual_area 가 이미 있다. 둘 다 각각 커밋 하나다.','PUT facts/2026/01/f-20260126T201000-gamma-7b21.yaml → 201\nPUT facts/2026/01/f-20260126T201001-gamma-e05c.yaml → 201',[['facts/2026/01/f-20260126T201000-gamma-7b21.yaml','new'],['facts/2026/01/f-20260126T201001-gamma-e05c.yaml','new']]),
+ S('main','ci','push 이벤트 네 번','대기 실행은 하나만 남아서 네 번 다 돌지 않는다. 마지막 빌드가 네 파일을 모두 반영한다.'),
+ S('ci','ci','검사 · 빌드','ontology.json 에 group-area · usual_area 가, graph.json 에 호수공원이 들어간다.','',[['views/ontology.json','ci'],['views/graph.json','ci'],['views/index.md','ci'],['views/entities/place/lake-park.md','ci']]),
+ S('ci','main','ontology-bot 커밋 push',''),
+ S('gamma','user','호수공원 근처 후보 (굴 · 고수 없는 곳, 보드게임 가능)','자기가 쓴 사실은 빌드 전이라도 바로 반영해서 답한다 (5장 1번).'),
+ S('user','beta','(다음 주) 책모임 어디서 하지?',''),
+ S('beta','main','GET AGENTS.md · views 파일 네 개',''),
+ S('beta','beta','CQ group-area 로 호수공원 읽기','beta 는 gamma 가 만든 CQ 와 관계를 그대로 쓴다.'),
+ S('beta','user','호수공원 쪽 후보','')
+]},
+{id:'reject', title:'5. 검사기가 거절할 때',
+ desc:'alpha 가 정의되지 않은 관계로 사실을 쓴다. alpha 는 Python 검사기를 돌릴 수 없어서 Action 검사에서 걸린다. 빌드는 그 파일을 빼고 계속하고, alpha 가 다음에 views 를 읽을 때 보고 어휘를 맞춰 새 사실로 고친다. 처음 거절된 날짜에서 7일이 지나도 열려 있으면 beta 나 gamma 가 원래 파일의 quote 로 대신 고친다(AGENTS.md 6장 8번).',
+ steps:[
+ S('user','alpha','지우는 매운 거 잘 못 먹어',''),
+ S('alpha','alpha','어휘 확인 없이 사실 작성','ontology.json 을 확인하지 않고 관계 이름을 지어냈다.','id: f-20260127T201500-alpha-9c11\nop: assert\ns: person/jiwoo\np: cannot_eat_spicy\no: true\nsource: user\nquote: "지우는 매운 거 잘 못 먹어"'),
+ S('alpha','main','파일 만들기 → 성공','GitHub 은 파일 내용을 검사하지 않는다. alpha 는 로컬 검사를 돌릴 수 없다 (6장 4번).','',[['facts/2026/01/f-20260127T201500-alpha-9c11.yaml','new']]),
+ S('main','ci','push 이벤트',''),
+ S('ci','ci','검사 실패 → rejected.md','빌드는 이 파일을 빼고 나머지로 views 를 만든다. 다른 에이전트가 읽는 graph.json 에는 이 사실이 없다.','# views/rejected.md\n- facts/2026/01/f-20260127T201500-alpha-9c11.yaml (alpha)\n  - 처음 거절: 2026-01-27\n  - p: cannot_eat_spicy 가 ontology/properties/ 에 없음',[['facts/2026/01/f-20260127T201500-alpha-9c11.yaml','bad'],['views/rejected.md','ci']]),
+ S('ci','main','ontology-bot 커밋 push',''),
+ S('user','alpha','(다음 날) 오늘 저녁 뭐 먹지?',''),
+ S('alpha','main','AGENTS.md · views 파일 네 개 읽기',''),
+ S('alpha','alpha','rejected.md 에 내 파일','agent 값이 alpha 인 항목을 찾는다 (5장 3번).'),
+ S('alpha','alpha','분류 용어 + 새 사실 내용','food scheme 에 매운 음식을 더하고, 기존 cannot_eat 관계로 다시 쓴다. 거절된 파일은 지우지 않고 replaces 로 닫는다 (6장 7번).','# ontology/concepts/food/spicy.yaml\nid: food/spicy\nscheme: food\nlabel: 매운 음식\naliases: [매운 거]\nadded_by: alpha\n\n# facts/2026/01/f-20260128T180200-alpha-2e5d.yaml\nop: assert\ns: person/jiwoo\np: cannot_eat\no: food/spicy\nsource: user\nquote: "지우는 매운 거 잘 못 먹어"\nreplaces: [f-20260127T201500-alpha-9c11]'),
+ S('alpha','main','파일 만들기 ① 용어 ② 사실','어휘가 먼저, 사실이 나중이다 (7장 3번).','',[['ontology/concepts/food/spicy.yaml','new'],['facts/2026/01/f-20260128T180200-alpha-2e5d.yaml','new']]),
+ S('main','ci','push 이벤트',''),
+ S('ci','ci','통과, rejected.md 항목 닫기','','# views/rejected.md\n열린 항목 없음',[['views/rejected.md','ci'],['views/entities/person/jiwoo.md','ci']]),
+ S('alpha','user','안 매운 메뉴 후보','')
+]}
+];
+
+var NS='http://www.w3.org/2000/svg';
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+// tabs
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){
+ document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b);});
+ document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.id===b.dataset.tab);});};});
+// layers
+var WHO={agent:'<span class="pill p-agent">에이전트가 씀</span>',ci:'<span class="pill p-ci">Action 만 씀</span>',user:'<span class="pill p-user">처음 설정</span>'};
+var lbox=document.getElementById('layers');
+LAYERS.forEach(function(L,i){var d=document.createElement('div');d.className='layer';d.style.background=L.color;
+ d.innerHTML='<b>'+esc(L.name)+'</b><span>'+esc(L.sub)+'</span>';d.onclick=function(){showLayer(i);};lbox.appendChild(d);});
+function showLayer(i){var L=LAYERS[i];
+ lbox.querySelectorAll('.layer').forEach(function(x,j){x.classList.toggle('on',j===i);});
+ document.getElementById('ldetail').innerHTML='<h2>'+esc(L.name)+' '+WHO[L.who]+'</h2><p>'+esc(L.text)+'</p><pre><code>'+esc(L.code)+'</code></pre>';}
+showLayer(0);
+document.getElementById('tree').innerHTML=TREE.map(function(r){return '<div>'+esc(r[0])+(r[1]?'  '+WHO[r[1]]:'')+'</div>';}).join('');
+
+// graph
+var gs=document.getElementById('gsvg');
+var defs=el('defs',{},gs);
+[['arr','#b5bcc8'],['arrH','#3b6fd8'],['arrD','#d08a2e'],['arrT','#8a93a3']].forEach(function(m){
+ var mk=el('marker',{id:m[0],viewBox:'0 0 10 10',refX:'10',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto-start-reverse'},defs);
+ el('path',{d:'M0,0 L10,5 L0,10 z',fill:m[1]},mk);});
+var NI={};NODES.forEach(function(n){NI[n.id]=n;});
+var gE=el('g',{},gs), gL=el('g',{},gs), gN=el('g',{},gs);
+var COL={person:'#3b6fd8',group:'#7a4fd0',ind:'#2f8f83',concept:'#e9b949'};
+function rad(n){return n.k==='concept'?0:(n.k==='person'?20:17);}
+function trim(a,b){var dx=b.x-a.x,dy=b.y-a.y,L=Math.sqrt(dx*dx+dy*dy)||1;
+ function off(n){return n.k==='concept'?Math.min(Math.abs(L/2),Math.max(14,Math.min(Math.abs(42*L/(Math.abs(dx)||1)),Math.abs(14*L/(Math.abs(dy)||1))))):rad(n)+3;}
+ var oa=off(a),ob=off(b);return [a.x+dx*oa/L,a.y+dy*oa/L,b.x-dx*ob/L,b.y-dy*ob/L];}
+var edgeEls=[];
+EDGES.forEach(function(e){var a=NI[e[0]],b=NI[e[2]];var p=trim(a,b);
+ var cls='edge'+(e[3]==='d'?' derived':'')+(e[3]==='t'?' tax':'');
+ var ln=el('line',{x1:p[0],y1:p[1],x2:p[2],y2:p[3],'class':cls,'marker-end':'url(#'+(e[3]==='d'?'arrD':e[3]==='t'?'arrT':'arr')+')'},gE);
+ if(e[3]==='c'){ln.setAttribute('stroke-dasharray','1 0');ln.style.stroke='#c77';}
+ el('title',{},ln).textContent=e[0]+'  '+e[1]+'  '+e[2]+(e[4]?'  (추론: '+e[4]+')':'')+(e[3]==='c'?'  (확인 필요)':'');
+ var tx=el('text',{x:(p[0]+p[2])/2,y:(p[1]+p[3])/2-4,'text-anchor':'middle','class':'elabel'},gL);tx.textContent=e[1];tx.style.display='none';
+ edgeEls.push({e:e,ln:ln,tx:tx});});
+var nodeEls={};
+NODES.forEach(function(n){var g=el('g',{'class':'node',transform:'translate('+n.x+','+n.y+')'},gN);
+ if(n.k==='concept'){var w=Math.max(46,n.label.length*12+16);el('rect',{x:-w/2,y:-12,width:w,height:24,rx:5,fill:COL.concept,stroke:'#c99a2a'},g);
+  var t=el('text',{'text-anchor':'middle',y:4},g);t.textContent=n.label;}
+ else{el('circle',{r:rad(n),fill:COL[n.k],stroke:'#fff','stroke-width':2},g);
+  var t2=el('text',{'text-anchor':'middle',y:rad(n)+15,'font-weight':'600'},g);t2.textContent=n.label;}
+ g.onclick=function(){showNode(n.id);};nodeEls[n.id]=g;});
+var showD=document.getElementById('showDerived');
+function visible(e){return e[3]!=='d'||showD.checked;}
+var curCQ=null;
+function applyHL(){
+ edgeEls.forEach(function(o){var on=visible(o.e);o.ln.style.display=on?'':'none';o.tx.style.display='none';
+  o.ln.classList.remove('hl','dim');});
+ Object.keys(nodeEls).forEach(function(k){nodeEls[k].classList.remove('dim');});
+ if(!curCQ)return;
+ var set={};curCQ.edges.forEach(function(k){set[k]=1;});var ns={};(curCQ.nodes||[]).forEach(function(k){ns[k]=1;});
+ edgeEls.forEach(function(o){if(!visible(o.e))return;if(set[ek(o.e)]){o.ln.classList.add('hl');o.tx.style.display='';ns[o.e[0]]=1;ns[o.e[2]]=1;}else o.ln.classList.add('dim');});
+ Object.keys(nodeEls).forEach(function(k){if(!ns[k])nodeEls[k].classList.add('dim');});}
+showD.onchange=applyHL;
+var cql=document.getElementById('cqlist');
+CQS.forEach(function(c){var b=document.createElement('button');b.className='cqbtn';b.innerHTML='<code>'+esc(c.id)+'</code><br>'+esc(c.q);
+ b.onclick=function(){var same=curCQ===c;curCQ=same?null:c;cql.querySelectorAll('.cqbtn').forEach(function(x){x.classList.toggle('on',x===b&&!same);});applyHL();
+  document.getElementById('gpanel').innerHTML=same?'<span class="muted">노드를 누르면 그 개체의 트리플과 값이 나온다.</span>':'<h2>'+esc(c.id)+'</h2><p>'+esc(c.q)+'</p><h3>답</h3><p>'+esc(c.a)+'</p><h3>쓰는 트리플</h3>'+(c.edges.length?'<pre><code>'+esc(c.edges.join('\n'))+'</code></pre>':'<p class="muted">관계 대신 person/me 의 값(literal)을 읽는다.</p>');};
+ cql.appendChild(b);});
+function showNode(id){var n=NI[id];var out=[],inn=[];
+ EDGES.forEach(function(e){if(!visible(e))return;var tag=e[3]==='d'?'  [추론: '+e[4]+']':e[3]==='c'?'  [확인 필요]':'';
+  if(e[0]===id)out.push(e[1]+' → '+e[2]+tag);if(e[2]===id)inn.push(e[0]+' '+e[1]+tag);});
+ var h='<h2>'+esc(n.label)+'</h2><p><code>'+esc(id)+'</code></p>';
+ if(n.lit.length)h+='<h3>값</h3><pre><code>'+esc(n.lit.map(function(l){return l[0]+': '+l[1];}).join('\n'))+'</code></pre>';
+ if(out.length)h+='<h3>나가는 관계</h3><pre><code>'+esc(out.join('\n'))+'</code></pre>';
+ if(inn.length)h+='<h3>들어오는 관계</h3><pre><code>'+esc(inn.join('\n'))+'</code></pre>';
+ document.getElementById('gpanel').innerHTML=h;}
+applyHL();
+
+// sequence
+var LX={},LW=160,X0=85,ROW=46,Y0=92;LANES.forEach(function(l,i){LX[l[0]]=X0+i*LW;});
+var LN={};LANES.forEach(function(l){LN[l[0]]=l[1];});
+var ss=document.getElementById('ssvg');var sdefs=el('defs',{},ss);
+var sm=el('marker',{id:'sarr',viewBox:'0 0 10 10',refX:'10',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto-start-reverse'},sdefs);el('path',{d:'M0,0 L10,5 L0,10 z',fill:'#1d2430'},sm);
+var LCOL={user:'#f0c27a',alpha:'#9db8ef',beta:'#9db8ef',gamma:'#9db8ef',main:'#c9cfd8',ci:'#99cf9f'};
+var cur=0,sc=SC[0],rows=[],timer=null;
+function cw(c){return /[\u3131-\uD7A3\u2460-\u24FF\u3000-\u303F]/.test(c)?12.5:7.2;}
+function tw(s){var w=0;for(var i=0;i<s.length;i++)w+=cw(s[i]);return w;}
+function clip(s,px){if(tw(s)<=px)return s;var w=0,o='';for(var i=0;i<s.length;i++){w+=cw(s[i]);if(w>px-12)break;o+=s[i];}return o+'…';}
+function drawSeq(){ss.innerHTML='';ss.appendChild(sdefs);rows=[];
+ var W=X0*2+LW*(LANES.length-1),H=Y0+sc.steps.length*ROW+30;ss.setAttribute('width',W);ss.setAttribute('height',H);ss.setAttribute('viewBox','0 0 '+W+' '+H);
+ LANES.forEach(function(l){var x=LX[l[0]];el('line',{x1:x,y1:56,x2:x,y2:H-10,stroke:'#d5d9e0','stroke-dasharray':'4 4'},ss);
+  el('rect',{x:x-70,y:14,width:140,height:40,rx:7,fill:LCOL[l[0]]},ss);var t=el('text',{x:x,y:39,'text-anchor':'middle','font-weight':'600','font-size':'13'},ss);t.textContent=l[1];});
+ sc.steps.forEach(function(s,i){var y=Y0+i*ROW;var g=el('g',{'class':'msg'},ss);g.style.cursor='pointer';g.onclick=function(){go(i);};
+  el('rect',{x:0,y:y-ROW/2+4,width:W,height:ROW-4,fill:'transparent'},g);
+  var n=el('text',{x:14,y:y+4,fill:'#8a93a3','font-size':'11'},g);n.textContent=(i+1);
+  if(s.f===s.t){var x=LX[s.f];var w=Math.min(LW*2-30,Math.max(120,tw(s.m)+24));x=Math.max(w/2+4,Math.min(W-w/2-4,x));
+   el('rect',{x:x-w/2,y:y-14,width:w,height:26,rx:5,fill:'#fff',stroke:'#7d8696'},g);
+   var t=el('text',{x:x,y:y+4,'text-anchor':'middle'},g);t.textContent=clip(s.m,w-14);}
+  else{var x1=LX[s.f],x2=LX[s.t],dir=x2>x1?1:-1;
+   el('line',{x1:x1+dir*4,y1:y+8,x2:x2-dir*4,y2:y+8,stroke:'#1d2430','stroke-width':1.4,'marker-end':'url(#sarr)'},g);
+   var span=Math.max(Math.abs(x2-x1)-16,2*LW-20);var t3=el('text',{x:(x1+x2)/2,y:y+1,'text-anchor':'middle'},g);t3.textContent=clip(s.m,span);}
+  rows.push(g);});
+ go(0);}
+function go(i){cur=Math.max(0,Math.min(sc.steps.length-1,i));
+ rows.forEach(function(g,j){g.setAttribute('class','msg'+(j<cur?' past':j===cur?' cur':''));g.style.opacity=j>cur?'0.12':'';});
+ var s=sc.steps[cur];
+ document.getElementById('sstep').textContent=(cur+1)+' / '+sc.steps.length;
+ document.getElementById('sdetail').innerHTML='<div class="sstep">'+(cur+1)+'. '+esc(LN[s.f])+(s.f===s.t?'':' → '+esc(LN[s.t]))+'</div><h2 style="margin-top:4px">'+esc(s.m)+'</h2>'+(s.d?'<p>'+esc(s.d)+'</p>':'')+(s.c?'<pre><code>'+esc(s.c)+'</code></pre>':'');
+ var fl=[];sc.steps.slice(0,cur+1).forEach(function(st,j){st.files.forEach(function(f){fl.push([f[0],f[1],j+1]);});});
+ var KN={new:'에이전트가 추가',ci:'Action 이 다시 만듦',bad:'검사 거절'};
+ document.getElementById('sfiles').innerHTML='<h2>이 시나리오에서 바뀐 파일</h2>'+(fl.length?fl.map(function(f){return '<div class="'+f[1]+'">'+f[2]+'. '+esc(f[0])+'  ('+KN[f[1]]+')</div>';}).join(''):'<span class="muted">아직 없음</span>');
+ document.getElementById('bPrev').disabled=cur===0;document.getElementById('bNext').disabled=cur===sc.steps.length-1;
+ var wrap=document.getElementById('seqwrap');var y=Y0+cur*ROW;if(y<wrap.scrollTop+60||y>wrap.scrollTop+wrap.clientHeight-60)wrap.scrollTop=y-wrap.clientHeight/2;}
+function stop(){if(timer){clearInterval(timer);timer=null;document.getElementById('bPlay').textContent='자동 재생';}}
+function pick(k){stop();sc=SC[k];document.querySelectorAll('#scbar button').forEach(function(b,j){b.classList.toggle('on',j===k);});
+ document.getElementById('sdesc').innerHTML='<h2>'+esc(sc.title)+'</h2><p style="margin:0">'+esc(sc.desc)+'</p>';drawSeq();}
+SC.forEach(function(s,k){var b=document.createElement('button');b.textContent=s.title;b.onclick=function(){pick(k);};document.getElementById('scbar').appendChild(b);});
+document.getElementById('bPrev').onclick=function(){stop();go(cur-1);};
+document.getElementById('bNext').onclick=function(){stop();go(cur+1);};
+document.getElementById('bReset').onclick=function(){stop();go(0);};
+document.getElementById('bPlay').onclick=function(){if(timer){stop();return;}this.textContent='멈춤';
+ timer=setInterval(function(){if(cur>=sc.steps.length-1){stop();return;}go(cur+1);},1700);};
+document.addEventListener('keydown',function(ev){if(!document.getElementById('t3').classList.contains('on'))return;
+ if(ev.key==='ArrowRight'){stop();go(cur+1);}if(ev.key==='ArrowLeft'){stop();go(cur-1);}});
+pick(0);
+(function(){var m=location.hash.match(/^#(t[123])(?:-(\d))?(?:-(\d+))?/);if(!m)return;document.querySelector('nav button[data-tab='+m[1]+']').click();if(m[1]==='t2'&&m[2]){cql.querySelectorAll('.cqbtn')[+m[2]-1].click();return;}if(m[2])pick(+m[2]-1);if(m[3])go(+m[3]-1);})();
+</script></body></html>
