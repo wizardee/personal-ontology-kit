@@ -1,0 +1,12 @@
+id: f-20260112T080000-gamma-0c01
+op: assert
+s: person/me
+p: contact_window
+o: "08:00-22:00"
+source: user
+quote: 아침 8시부터 밤 10시까지만 먼저 연락해
+evidence: null
+agent: gamma
+at: 2026-01-12T08:00:00+09:00
+replaces: []
+valid_to: null

@@ -1,0 +1,10 @@
+id: contact_window
+label: 먼저 연락해도 되는 시간
+domain: [Person]
+range: ["literal:time-range"]
+cardinality: one
+temporal: true
+symmetric: false
+inverse: null
+used_by: [contact-now]
+added_by: initial

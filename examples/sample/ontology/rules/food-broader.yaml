@@ -1,0 +1,7 @@
+id: food-broader
+label: 상위 음식 분류를 못 먹으면 하위 메뉴도 못 먹는다
+if:
+  - ["?x", cannot_eat, "?c"]
+  - ["?d", broader_any, "?c"]
+then: ["?x", cannot_eat, "?d"]
+added_by: initial

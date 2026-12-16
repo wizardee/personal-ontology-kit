@@ -1,0 +1,10 @@
+id: likes
+label: 좋아함
+domain: [Agent]
+range: ["concept:activity", "concept:food"]
+cardinality: many
+temporal: true
+symmetric: false
+inverse: null
+used_by: [group-venue]
+added_by: initial

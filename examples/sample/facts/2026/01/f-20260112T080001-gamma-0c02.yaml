@@ -1,0 +1,12 @@
+id: f-20260112T080001-gamma-0c02
+op: assert
+s: person/me
+p: note
+o: 평일 점심은 회사 근처에서 먹는다
+source: user
+quote: 평일 점심은 회사 근처에서 먹어
+evidence: null
+agent: gamma
+at: 2026-01-12T08:00:01+09:00
+replaces: []
+valid_to: null

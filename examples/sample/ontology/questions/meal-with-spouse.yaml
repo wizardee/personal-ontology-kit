@@ -1,0 +1,6 @@
+id: meal-with-spouse
+question: "배우자와 함께 먹는 식사에서 빼야 할 메뉴는?"
+uses: [spouse_of, cannot_eat]
+rules: [food-broader]
+answer_pattern: person/me 와 spouse_of 상대의 cannot_eat 목적어
+added_by: initial

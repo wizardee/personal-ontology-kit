@@ -1,0 +1,12 @@
+id: f-20260111T200001-beta-0b02
+op: assert
+s: person/me
+p: member_of
+o: group/book-club
+source: user
+quote: 책모임은 한 달에 한 번 만나
+evidence: null
+agent: beta
+at: 2026-01-11T20:00:01+09:00
+replaces: []
+valid_to: null

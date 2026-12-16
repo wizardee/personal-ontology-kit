@@ -1,0 +1,5 @@
+id: Goal
+label: 목표
+parent: Thing
+definition: 이루려고 정한 목표
+added_by: kit

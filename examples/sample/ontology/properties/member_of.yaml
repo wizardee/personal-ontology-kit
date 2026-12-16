@@ -1,0 +1,10 @@
+id: member_of
+label: 소속 모임
+domain: [Person]
+range: [Group]
+cardinality: many
+temporal: true
+symmetric: false
+inverse: has_member
+used_by: [group-venue]
+added_by: initial

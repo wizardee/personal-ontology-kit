@@ -1,0 +1,12 @@
+id: f-20260110T090003-alpha-0a04
+op: assert
+s: person/jiwoo
+p: cannot_eat
+o: food/seafood
+source: user
+quote: 지우는 해산물을 못 먹어
+evidence: null
+agent: alpha
+at: 2026-01-10T09:00:03+09:00
+replaces: []
+valid_to: null

@@ -1,0 +1,8 @@
+id: label
+label: 이름
+domain: [Thing]
+range: ["literal:string"]
+cardinality: one
+builtin: true
+definition: 개체를 부르는 대표 이름
+added_by: kit

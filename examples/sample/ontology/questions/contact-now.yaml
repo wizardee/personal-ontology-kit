@@ -1,0 +1,5 @@
+id: contact-now
+question: "지금 내게 먼저 연락해도 되나?"
+uses: [contact_window]
+answer_pattern: 지금 시각이 person/me 의 contact_window 안인가
+added_by: initial

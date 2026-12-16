@@ -1,0 +1,8 @@
+id: note
+label: 메모
+domain: [Thing]
+range: ["literal:string"]
+cardinality: many
+builtin: true
+definition: CQ 로 묻지 않는 자유 문장. 에이전트가 검색해서 읽기만 한다
+added_by: kit

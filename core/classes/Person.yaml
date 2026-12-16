@@ -1,0 +1,5 @@
+id: Person
+label: 사람
+parent: Agent
+definition: 사람 한 명
+added_by: kit

@@ -1,0 +1,12 @@
+id: f-20260111T200002-beta-0b03
+op: assert
+s: person/dohyun
+p: label
+o: 도현
+source: user
+quote: 도현이는 굴을 못 먹어
+evidence: null
+agent: beta
+at: 2026-01-11T20:00:02+09:00
+replaces: []
+valid_to: null

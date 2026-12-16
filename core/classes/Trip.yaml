@@ -1,0 +1,5 @@
+id: Trip
+label: 여행
+parent: Event
+definition: 집을 떠나 하루 이상 다른 지역에 머무는 일정
+added_by: kit

@@ -1,0 +1,12 @@
+id: f-20260111T200003-beta-0b04
+op: assert
+s: person/dohyun
+p: member_of
+o: group/book-club
+source: user
+quote: 도현이도 책모임 멤버야
+evidence: null
+agent: beta
+at: 2026-01-11T20:00:03+09:00
+replaces: []
+valid_to: null

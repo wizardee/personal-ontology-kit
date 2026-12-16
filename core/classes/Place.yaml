@@ -1,0 +1,5 @@
+id: Place
+label: 장소
+parent: Thing
+definition: 지도에서 찾을 수 있는 곳
+added_by: kit

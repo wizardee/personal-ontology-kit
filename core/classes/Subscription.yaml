@@ -1,0 +1,5 @@
+id: Subscription
+label: 구독
+parent: Thing
+definition: 정기 결제하는 서비스
+added_by: kit

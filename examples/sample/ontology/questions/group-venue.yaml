@@ -1,0 +1,6 @@
+id: group-venue
+question: "모임 자리를 고를 때 빼야 할 메뉴와 맞는 활동은?"
+uses: [member_of, cannot_eat, likes]
+rules: [group-diet, food-broader]
+answer_pattern: "모임의 cannot_eat(추론 포함) · likes 목적어"
+added_by: initial

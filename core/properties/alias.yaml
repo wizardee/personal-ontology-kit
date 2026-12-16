@@ -1,0 +1,8 @@
+id: alias
+label: 다른 이름
+domain: [Thing]
+range: ["literal:string"]
+cardinality: many
+builtin: true
+definition: 개체를 부르는 다른 이름
+added_by: kit

@@ -1,0 +1,5 @@
+id: food/oyster
+scheme: food
+label: 굴
+broader: [food/seafood]
+added_by: initial

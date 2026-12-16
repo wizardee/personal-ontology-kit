@@ -1,0 +1,5 @@
+id: Project
+label: 프로젝트
+parent: Thing
+definition: 만들거나 운영하는 일
+added_by: kit

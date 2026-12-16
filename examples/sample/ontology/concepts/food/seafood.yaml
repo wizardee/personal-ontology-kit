@@ -1,0 +1,6 @@
+id: food/seafood
+scheme: food
+label: 해산물
+aliases: [해물]
+definition: 바다에서 나는 먹을거리로 만든 음식
+added_by: initial

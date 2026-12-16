@@ -1,0 +1,12 @@
+id: f-20260111T200005-beta-0b06
+op: assert
+s: group/book-club
+p: likes
+o: activity/board-game
+source: user
+quote: 책모임 끝나면 보드게임 해
+evidence: null
+agent: beta
+at: 2026-01-11T20:00:05+09:00
+replaces: []
+valid_to: null

@@ -1,0 +1,5 @@
+id: Event
+label: 일정
+parent: Thing
+definition: 날짜가 있는 일
+added_by: kit

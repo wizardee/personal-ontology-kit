@@ -1,0 +1,11 @@
+id: cannot_eat
+label: 못 먹는 음식
+domain: [Agent]
+range: ["concept:food"]
+cardinality: many
+temporal: true
+symmetric: false
+inverse: null
+used_by: [meal-with-spouse, group-venue]
+definition: 주어가 먹지 못하거나 먹지 않는 음식. 상위 분류를 쓰면 하위 메뉴 전체를 뜻한다
+added_by: initial

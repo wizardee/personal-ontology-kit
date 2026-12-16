@@ -1,0 +1,12 @@
+id: f-20260111T200004-beta-0b05
+op: assert
+s: person/dohyun
+p: cannot_eat
+o: food/oyster
+source: user
+quote: 도현이는 굴을 못 먹어
+evidence: null
+agent: beta
+at: 2026-01-11T20:00:04+09:00
+replaces: []
+valid_to: null

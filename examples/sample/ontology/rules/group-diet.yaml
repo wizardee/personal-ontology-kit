@@ -1,0 +1,7 @@
+id: group-diet
+label: 모임 멤버가 못 먹는 음식은 모임도 못 먹는 것으로 본다
+if:
+  - ["?m", member_of, "?g"]
+  - ["?m", cannot_eat, "?f"]
+then: ["?g", cannot_eat, "?f"]
+added_by: initial

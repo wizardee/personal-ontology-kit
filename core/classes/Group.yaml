@@ -1,0 +1,5 @@
+id: Group
+label: 모임
+parent: Agent
+definition: 여러 사람이 함께 만나는 모임
+added_by: kit

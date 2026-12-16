@@ -1,0 +1,10 @@
+id: spouse_of
+label: 배우자
+domain: [Person]
+range: [Person]
+cardinality: one
+temporal: true
+symmetric: true
+inverse: null
+used_by: [meal-with-spouse]
+added_by: initial

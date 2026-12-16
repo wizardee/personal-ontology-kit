@@ -1,0 +1,12 @@
+id: f-20260110T090001-alpha-0a02
+op: assert
+s: person/jiwoo
+p: label
+o: 지우
+source: user
+quote: 아내 이름은 지우야
+evidence: null
+agent: alpha
+at: 2026-01-10T09:00:01+09:00
+replaces: []
+valid_to: null
